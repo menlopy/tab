@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  --tab-navy: #111827;
+  --tab-navy-soft: #1F2937;
+  --tab-lime: #C7F36B;
+  --tab-lime-hover: #B8E855;
+  --tab-white: #F7F8F4;
+  --tab-surface: #FFFFFF;
+  --tab-slate: #87919D;
+  --tab-border: rgba(17, 24, 39, 0.1);
+}
+
+@theme inline {
+  --color-navy: var(--tab-navy);
+  --color-navy-soft: var(--tab-navy-soft);
+  --color-lime-brand: var(--tab-lime);
+  --color-lime-hover: var(--tab-lime-hover);
+  --color-soft-white: var(--tab-white);
+  --color-slate-brand: var(--tab-slate);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  background-color: var(--tab-white);
+  color: var(--tab-navy);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Override Solana Wallet Adapter modal & button to match TAB's fintech aesthetic */
+.wallet-adapter-modal-wrapper {
+  background-color: #111827 !important;
+  border: 1px solid rgba(247, 248, 244, 0.12) !important;
+  border-radius: 16px !important;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif !important;
+  box-shadow: 0 24px 48px -12px rgba(17, 24, 39, 0.45) !important;
+}
+
+.wallet-adapter-modal-title {
+  color: #F7F8F4 !important;
+  font-weight: 600 !important;
+  font-size: 1.125rem !important;
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button {
+  background-color: rgba(247, 248, 244, 0.05) !important;
+  border-radius: 10px !important;
+  color: #F7F8F4 !important;
+  font-weight: 500 !important;
+  transition: background-color 150ms ease !important;
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button:hover {
+  background-color: rgba(199, 243, 107, 0.16) !important;
+}
+
+.wallet-adapter-modal-button-close {
+  background-color: rgba(247, 248, 244, 0.08) !important;
+}

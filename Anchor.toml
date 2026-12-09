@@ -5,17 +5,17 @@ anchor_version = "0.31.1"
 resolution = true
 skip-lint = false
 
-[programs.localnet]
-tab_escrow = "6ftxoy9LqCNQrmEbr7YbPYMEu1t5446ey23djLwLvKNW"
-
 [programs.devnet]
-tab_escrow = "6ftxoy9LqCNQrmEbr7YbPYMEu1t5446ey23djLwLvKNW"
+tab_escrow = "De1wXF1gVDnJxQpsK1ZB1EeudWyMa5BVDbAoADEmmmPe"
+
+[programs.localnet]
+tab_escrow = "De1wXF1gVDnJxQpsK1ZB1EeudWyMa5BVDbAoADEmmmPe"
 
 [registry]
 url = "https://api.apr.dev"
 
 [provider]
-cluster = "Localnet"
+cluster = "localnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]

@@ -18,6 +18,7 @@ import { useNetwork } from "@/components/wallet/NetworkContext";
 import { WalletButton } from "@/components/wallet/WalletButton";
 import { QrShareCard } from "@/components/tabs/QrShareCard";
 import { buildCreateTabTransaction } from "@/lib/solana/instructions";
+import { signAndBroadcastTransaction } from "@/lib/solana/sendTx";
 import { getExplorerTxUrl } from "@/lib/solana/explorer";
 import {
   humanizeTransactionError,
@@ -43,7 +44,7 @@ function toDatetimeLocalValue(date: Date): string {
 
 export default function CreateTabPage() {
   const { connection } = useConnection();
-  const { publicKey, connected, sendTransaction } = useWallet();
+  const { publicKey, connected, sendTransaction, signTransaction } = useWallet();
   const { mode, config } = useNetwork();
 
   const [title, setTitle] = useState("");
@@ -138,21 +139,16 @@ export default function CreateTabPage() {
         recipient: validated.data.recipient,
       });
 
-      const latest = await connection.getLatestBlockhash("confirmed");
-      transaction.feePayer = publicKey;
-      transaction.recentBlockhash = latest.blockhash;
-
-      const signature = await sendTransaction(transaction, connection);
-      setStatusMessage("Confirming TAB escrow creation on Solana...");
-
-      await connection.confirmTransaction(
-        {
-          signature,
-          blockhash: latest.blockhash,
-          lastValidBlockHeight: latest.lastValidBlockHeight,
-        },
-        "confirmed"
-      );
+      const signature = await signAndBroadcastTransaction({
+        connection,
+        transaction,
+        feePayer: publicKey,
+        signTransaction,
+        sendTransaction,
+        networkLabel: config.label,
+        isTestNetwork: config.isTestNetwork,
+        onStatus: setStatusMessage,
+      });
 
       const origin =
         typeof window !== "undefined"

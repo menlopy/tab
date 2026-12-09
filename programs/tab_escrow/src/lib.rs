@@ -7,7 +7,7 @@ pub mod state;
 use instructions::*;
 
 // Replace with your deployed program ID after running `anchor keys sync` / `anchor deploy`.
-declare_id!("6ftxoy9LqCNQrmEbr7YbPYMEu1t5446ey23djLwLvKNW");
+declare_id!("De1wXF1gVDnJxQpsK1ZB1EeudWyMa5BVDbAoADEmmmPe");
 
 #[program]
 pub mod tab_escrow {

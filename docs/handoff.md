@@ -22,8 +22,9 @@
   - `/tabs/[id]/contribute` Token selector + `CoinGeckoIntelPanel` + Mainnet-only Jupiter Swap V2 flow + `ContributionSuccess`
 - **Anchor Escrow Smart Contract (`programs/tab_escrow/`)**:
   - Complete Rust program with `create_tab`, `contribute_usdc`, `release_funds`, `refund_contribution`, PDA vault, checked math, no admin backdoor.
-  - 16-case Anchor integration test suite in `tests/tab_escrow.ts`.
-  - Client TypeScript SDK in `src/lib/solana/` (`pda.ts`, `codec.ts`, `instructions.ts`, `client.ts`, `explorer.ts`).
+  - 16-case Anchor integration test suite in `tests/tab_escrow.ts` — **13/13 blocks passing** via `anchor test`.
+  - **Deployed to Solana Devnet**: `De1wXF1gVDnJxQpsK1ZB1EeudWyMa5BVDbAoADEmmmPe` (verified end-to-end TAB creation and SPL Test USDC contribution).
+  - Client TypeScript SDK in `src/lib/solana/` (`pda.ts`, `codec.ts`, `instructions.ts`, `client.ts`, `sendTx.ts`, `explorer.ts`) with RPC pre-simulation and `signTransaction` + `sendRawTransaction`.
 - **CoinGecko Onchain DEX API (`src/lib/coingecko/`, `/api/coingecko/*`)**:
   - Verified live with a **CoinGecko Pro API key** (`COINGECKO_API_PLAN=pro`, `pro-api.coingecko.com`, `x-cg-pro-api-key`).
   - Zod validation, 45s TTL cache, liquidity tier analysis, low-liquidity warnings, mandatory CoinGecko attribution.
@@ -56,20 +57,9 @@ Then edit `.env.local` (never commit this file — it is gitignored):
 
 ## Remaining Steps Before Hackathon Submission
 
-1. **Install Rust + Solana CLI + Anchor 0.31.1** (if not yet installed on the new PC) and run the Anchor test suite:
-   ```bash
-   anchor test
-   ```
-2. **Deploy `tab_escrow` to Solana Devnet**:
-   ```bash
-   solana config set --url devnet
-   solana airdrop 2
-   anchor build
-   anchor keys sync
-   anchor deploy --provider.cluster devnet
-   ```
-   Copy the deployed Program ID into `NEXT_PUBLIC_DEVNET_PROGRAM_ID` in `.env.local` (and update `Anchor.toml` + `programs/tab_escrow/src/lib.rs` if `anchor keys sync` generated a new keypair).
-3. **End-to-end Devnet Smoke Test & Demo Recording**:
-   - Fund two wallets with Devnet SOL + Circle Devnet Test USDC (`4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`).
-   - Follow `docs/demo-script.md` (<= 3 minutes) to record screenshots and the demo video.
+1. **Feature Polish & Edge-Case Testing**:
+   - Complete full release-funds and expired-TAB refund Devnet checks.
+   - Continue any remaining UI/UX or feature refinements.
+2. **Final Demo & Submission Prep**:
+   - Write final demo walkthrough & record screenshots / demo video once development is complete.
    - Add screenshots to `README.md` and switch the repository to public when ready to submit.

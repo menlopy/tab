@@ -184,5 +184,9 @@ export function humanizeTransactionError(error: unknown): string {
     return "The TAB escrow program is not deployed at the configured Program ID on this network. Check your .env.local configuration.";
   }
 
+  if (lower.includes("unexpected error")) {
+    return "Wallet returned an unexpected error. Ensure your wallet is unlocked, set to Solana Devnet (Settings → Developer Settings → Testnet Mode), and has Devnet SOL for fees.";
+  }
+
   return raw.length > 220 ? `${raw.slice(0, 217)}...` : raw;
 }

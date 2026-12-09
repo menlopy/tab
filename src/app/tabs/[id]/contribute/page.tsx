@@ -37,6 +37,7 @@ import {
   fetchWalletTokenBalances,
 } from "@/lib/solana/client";
 import { buildContributeUsdcTransaction } from "@/lib/solana/instructions";
+import { signAndBroadcastTransaction } from "@/lib/solana/sendTx";
 import {
   calculateRemaining,
   computeMinOutput,
@@ -270,21 +271,16 @@ export default function ContributePage() {
       amount: depositUsdcAmount,
     });
 
-    const latest = await connection.getLatestBlockhash("confirmed");
-    transaction.feePayer = publicKey;
-    transaction.recentBlockhash = latest.blockhash;
-
-    const depositSig = await sendTransaction(transaction, connection);
-    setStepStatus("Confirming your contribution...");
-
-    await connection.confirmTransaction(
-      {
-        signature: depositSig,
-        blockhash: latest.blockhash,
-        lastValidBlockHeight: latest.lastValidBlockHeight,
-      },
-      "confirmed"
-    );
+    const depositSig = await signAndBroadcastTransaction({
+      connection,
+      transaction,
+      feePayer: publicKey,
+      signTransaction,
+      sendTransaction,
+      networkLabel: config.label,
+      isTestNetwork: config.isTestNetwork,
+      onStatus: setStepStatus,
+    });
 
     const refreshedTab = (await fetchTabByAddress(connection, tab.address)) || {
       ...tab,

@@ -22,6 +22,7 @@ import {
   buildRefundContributionTransaction,
   buildReleaseFundsTransaction,
 } from "@/lib/solana/instructions";
+import { signAndBroadcastTransaction } from "@/lib/solana/sendTx";
 import { getExplorerTxUrl } from "@/lib/solana/explorer";
 import { useNetwork } from "@/components/wallet/NetworkContext";
 import { WalletButton } from "@/components/wallet/WalletButton";
@@ -41,7 +42,7 @@ export function SettlementPanel({
   onSettled,
 }: SettlementPanelProps) {
   const { connection } = useConnection();
-  const { publicKey, sendTransaction, connected } = useWallet();
+  const { publicKey, sendTransaction, signTransaction, connected } = useWallet();
   const { mode, config } = useNetwork();
 
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -68,21 +69,16 @@ export function SettlementPanel({
         usdcMint: new PublicKey(tab.usdcMint),
       });
 
-      const latest = await connection.getLatestBlockhash("confirmed");
-      transaction.feePayer = publicKey;
-      transaction.recentBlockhash = latest.blockhash;
-
-      const sig = await sendTransaction(transaction, connection);
-      setStatusMessage("Releasing escrowed USDC to recipient...");
-
-      await connection.confirmTransaction(
-        {
-          signature: sig,
-          blockhash: latest.blockhash,
-          lastValidBlockHeight: latest.lastValidBlockHeight,
-        },
-        "confirmed"
-      );
+      const sig = await signAndBroadcastTransaction({
+        connection,
+        transaction,
+        feePayer: publicKey,
+        signTransaction,
+        sendTransaction,
+        networkLabel: config.label,
+        isTestNetwork: config.isTestNetwork,
+        onStatus: setStatusMessage,
+      });
 
       setTxSignature(sig);
       setStatusMessage("Funds released to recipient.");
@@ -111,21 +107,16 @@ export function SettlementPanel({
         usdcMint: new PublicKey(tab.usdcMint),
       });
 
-      const latest = await connection.getLatestBlockhash("confirmed");
-      transaction.feePayer = publicKey;
-      transaction.recentBlockhash = latest.blockhash;
-
-      const sig = await sendTransaction(transaction, connection);
-      setStatusMessage("Refunding your USDC from the TAB escrow...");
-
-      await connection.confirmTransaction(
-        {
-          signature: sig,
-          blockhash: latest.blockhash,
-          lastValidBlockHeight: latest.lastValidBlockHeight,
-        },
-        "confirmed"
-      );
+      const sig = await signAndBroadcastTransaction({
+        connection,
+        transaction,
+        feePayer: publicKey,
+        signTransaction,
+        sendTransaction,
+        networkLabel: config.label,
+        isTestNetwork: config.isTestNetwork,
+        onStatus: setStatusMessage,
+      });
 
       setTxSignature(sig);
       setStatusMessage("Your contribution has been refunded to your wallet.");

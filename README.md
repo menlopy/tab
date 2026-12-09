@@ -147,7 +147,7 @@ anchor keys sync
 anchor deploy --provider.cluster devnet
 ```
 
-Copy the deployed Devnet Program ID into `NEXT_PUBLIC_DEVNET_PROGRAM_ID` in `.env.local`.
+Copy the deployed Devnet Program ID into `NEXT_PUBLIC_DEVNET_PROGRAM_ID` in `.env.local` (current live Devnet deployment: `De1wXF1gVDnJxQpsK1ZB1EeudWyMa5BVDbAoADEmmmPe`).
 
 ### Devnet Testing Instructions
 
@@ -167,8 +167,6 @@ Copy the deployed Devnet Program ID into `NEXT_PUBLIC_DEVNET_PROGRAM_ID` in `.en
 ---
 
 ## Screenshots & Demo
-
-See [docs/demo-script.md](docs/demo-script.md) for the <= 3-minute hackathon walkthrough script.
 
 | Screen | Route | Highlights |
 |---|---|---|

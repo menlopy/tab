@@ -18,7 +18,7 @@ export interface NetworkConfig {
 }
 
 export const DEFAULT_DEVNET_PROGRAM_ID =
-  "6ftxoy9LqCNQrmEbr7YbPYMEu1t5446ey23djLwLvKNW";
+  "De1wXF1gVDnJxQpsK1ZB1EeudWyMa5BVDbAoADEmmmPe";
 
 export const DEFAULT_DEVNET_USDC_MINT =
   "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";

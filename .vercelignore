@@ -1,0 +1,15 @@
+node_modules
+.next
+.git
+.env
+.env.local
+.env.*.local
+target
+.anchor
+test-ledger
+programs
+tests
+Cargo.lock
+Cargo.toml
+Anchor.toml
+tsconfig.anchor.json

@@ -2,6 +2,9 @@
 
 **One purchase. Many wallets. Zero coordination.**
 
+- **Live Demo (Solana Devnet)**: [https://tab-wheat.vercel.app](https://tab-wheat.vercel.app)
+- **Deployed Anchor Escrow Program (Devnet)**: [`De1wXF1gVDnJxQpsK1ZB1EeudWyMa5BVDbAoADEmmmPe`](https://explorer.solana.com/address/De1wXF1gVDnJxQpsK1ZB1EeudWyMa5BVDbAoADEmmmPe?cluster=devnet)
+
 TAB is a Solana-powered social group checkout application built for the **Superteam x CoinGecko Long Tail Hackathon** (Consumer Apps track).
 
 When a group buys something together — a villa rental, team dinner, concert tickets, or shared equipment — one person usually fronts the bill and spends days chasing reimbursements. TAB replaces that friction with a single shareable payment link backed by a non-custodial Solana escrow vault.

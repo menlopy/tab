@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, Plus, ShieldAlert, FlaskConical } from "lucide-react";
+import { Menu, X, Plus, ShieldAlert } from "lucide-react";
 import { TabLogo } from "@/components/brand/TabLogo";
 import { WalletButton } from "@/components/wallet/WalletButton";
 import { useNetwork } from "@/components/wallet/NetworkContext";
@@ -19,79 +19,23 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#111827]/10 bg-[#F7F8F4]/92 backdrop-blur-md">
-      {/* Network mode strip */}
-      <div
-        className={
-          mode === "mainnet-beta"
-            ? "bg-[#111827] text-[#F7F8F4] px-4 py-1.5 text-xs"
-            : "bg-[#111827] text-[#F7F8F4]/90 px-4 py-1.5 text-xs"
-        }
-      >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            {mode === "mainnet-beta" ? (
-              <>
-                <ShieldAlert className="h-3.5 w-3.5 text-[#C7F36B] shrink-0" />
-                <span className="truncate font-medium">
-                  Mainnet Mode Active — Real Solana funds. Verify amounts carefully before signing.
-                </span>
-              </>
-            ) : (
-              <>
-                <FlaskConical className="h-3.5 w-3.5 text-[#C7F36B] shrink-0" />
-                <span className="truncate">
-                  <strong className="font-semibold text-[#F7F8F4]">
-                    Devnet Demo Mode
-                  </strong>
-                  <span className="hidden sm:inline text-[#F7F8F4]/70">
-                    {" "}
-                    · Test USDC escrow · CoinGecko shows live Solana Mainnet reference data
-                  </span>
-                </span>
-              </>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {mainnetAvailable ? (
-              <div className="inline-flex rounded-lg bg-white/10 p-0.5 text-[11px] font-medium">
-                <button
-                  type="button"
-                  onClick={() => setMode("devnet")}
-                  className={`rounded-md px-2 py-0.5 transition-colors cursor-pointer ${
-                    mode === "devnet"
-                      ? "bg-[#C7F36B] text-[#111827] font-semibold"
-                      : "text-[#F7F8F4]/75 hover:text-white"
-                  }`}
-                >
-                  Devnet
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMode("mainnet-beta")}
-                  className={`rounded-md px-2 py-0.5 transition-colors cursor-pointer ${
-                    mode === "mainnet-beta"
-                      ? "bg-[#C7F36B] text-[#111827] font-semibold"
-                      : "text-[#F7F8F4]/75 hover:text-white"
-                  }`}
-                >
-                  Mainnet
-                </button>
-              </div>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-[#C7F36B]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#C7F36B]" />
-                {config.shortLabel}
-              </span>
-            )}
+    <header className="sticky top-0 z-40 border-b border-[#111827]/10 bg-[#F4F5F0]/90 backdrop-blur-md">
+      {/* Only show top warning strip when Mainnet real-funds mode is active */}
+      {mode === "mainnet-beta" && (
+        <div className="bg-[#0B111E] text-[#F7F8F4] px-4 py-1.5 text-xs">
+          <div className="mx-auto flex max-w-6xl items-center justify-center gap-2">
+            <ShieldAlert className="h-3.5 w-3.5 text-[#C7F36B] shrink-0" />
+            <span className="truncate font-medium">
+              Mainnet Mode Active — Real Solana funds. Verify amounts carefully
+              before signing.
+            </span>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Main navigation bar */}
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-7">
           <Link href="/" className="flex items-center">
             <TabLogo size="md" />
           </Link>
@@ -105,8 +49,8 @@ export function Navbar() {
                   href={item.href}
                   className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
                     active
-                      ? "bg-[#111827]/6 text-[#111827]"
-                      : "text-[#87919D] hover:text-[#111827] hover:bg-[#111827]/4"
+                      ? "bg-[#111827] text-[#F7F8F4]"
+                      : "text-[#64707D] hover:text-[#111827] hover:bg-[#111827]/5"
                   }`}
                 >
                   {item.label}
@@ -116,13 +60,49 @@ export function Navbar() {
           </nav>
         </div>
 
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden md:flex items-center gap-2.5">
+          {/* Compact network indicator / opt-in switch */}
+          {mainnetAvailable ? (
+            <div className="inline-flex rounded-xl border border-[#111827]/12 bg-white p-0.5 text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setMode("devnet")}
+                className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
+                  mode === "devnet"
+                    ? "bg-[#111827] text-[#C7F36B]"
+                    : "text-[#64707D] hover:text-[#111827]"
+                }`}
+              >
+                Devnet
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("mainnet-beta")}
+                className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
+                  mode === "mainnet-beta"
+                    ? "bg-[#111827] text-[#C7F36B]"
+                    : "text-[#64707D] hover:text-[#111827]"
+                }`}
+              >
+                Mainnet
+              </button>
+            </div>
+          ) : (
+            <span
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#111827]/12 bg-white px-3 py-2 text-xs font-semibold text-[#111827]"
+              title="Solana Devnet Test USDC Escrow · CoinGecko Live Mainnet Reference Data"
+            >
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span>{config.shortLabel}</span>
+            </span>
+          )}
+
           <Link
             href="/tabs/new"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#C7F36B] px-4 py-2.5 text-sm font-semibold text-[#111827] hover:bg-[#B8E855] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#C7F36B] px-4 py-2 text-sm font-semibold text-[#111827] hover:bg-[#B6E653] active:scale-[0.98] transition-all shadow-[0_1px_2px_rgba(17,24,39,0.08)]"
           >
-            <Plus className="h-4 w-4" />
-            <span>Create a TAB</span>
+            <Plus className="h-4 w-4 stroke-[2.5]" />
+            <span>New TAB</span>
           </Link>
           <WalletButton size="md" />
         </div>
@@ -139,7 +119,14 @@ export function Navbar() {
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-[#111827]/10 bg-[#F7F8F4] px-4 py-4 space-y-3">
+        <div className="md:hidden border-t border-[#111827]/10 bg-[#F4F5F0] px-4 py-4 space-y-3">
+          <div className="flex items-center justify-between rounded-xl border border-[#111827]/10 bg-white px-3.5 py-2 text-xs">
+            <span className="font-medium text-[#64707D]">Active network</span>
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#111827]">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              {config.label}
+            </span>
+          </div>
           <div className="flex flex-col space-y-1">
             {NAV_LINKS.map((item) => (
               <Link
@@ -148,7 +135,7 @@ export function Navbar() {
                 onClick={() => setMobileOpen(false)}
                 className={`rounded-xl px-3.5 py-2.5 text-sm font-medium ${
                   pathname === item.href
-                    ? "bg-[#111827]/8 text-[#111827]"
+                    ? "bg-[#111827] text-[#F7F8F4]"
                     : "text-[#111827]/80 hover:bg-[#111827]/5"
                 }`}
               >

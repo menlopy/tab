@@ -87,7 +87,7 @@ export function SupportedAssetsGrid() {
           return (
             <div
               key={token.mint}
-              className="rounded-2xl border border-[#111827]/10 bg-white p-4 shadow-[0_1px_2px_rgba(17,24,39,0.03)]"
+              className="rounded-2xl border border-[#111827]/12 bg-white p-4 shadow-[0_1px_2px_rgba(17,24,39,0.03)] transition-all hover:border-[#111827]/30"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -117,17 +117,17 @@ export function SupportedAssetsGrid() {
                 ) : market ? (
                   <div className="flex items-end justify-between gap-2">
                     <div>
-                      <p className="text-[11px] text-[#87919D]">Price</p>
-                      <p className="text-sm font-semibold text-[#111827]">
+                      <p className="text-[11px] text-[#64707D]">Price</p>
+                      <p className="font-mono tab-num text-sm font-bold text-[#111827]">
                         {formatUsd(market.priceUsd)}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="inline-flex items-center gap-1 text-[11px] text-[#87919D]">
+                      <p className="inline-flex items-center gap-1 text-[11px] text-[#64707D]">
                         <Droplets className="h-3 w-3" />
                         Liquidity
                       </p>
-                      <p className="text-xs font-semibold text-[#111827]">
+                      <p className="font-mono tab-num text-xs font-semibold text-[#111827]">
                         {formatCompactUsd(market.totalLiquidityUsd)}
                       </p>
                     </div>

@@ -112,6 +112,13 @@ export default function CreateTabPage() {
     setFieldErrors((prev) => ({ ...prev, deadline: "" }));
   }
 
+  function applyDeadlineMinutes(minutes: number) {
+    setDeadlineLocal(
+      toDatetimeLocalValue(new Date(Date.now() + minutes * 60 * 1000))
+    );
+    setFieldErrors((prev) => ({ ...prev, deadline: "" }));
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitError(null);
@@ -508,6 +515,16 @@ export default function CreateTabPage() {
             />
           </div>
           <div className="flex flex-wrap gap-2">
+            {config.isTestNetwork && (
+              <button
+                type="button"
+                onClick={() => applyDeadlineMinutes(3)}
+                className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                title="Short deadline for quickly testing the expired refund flow on Devnet"
+              >
+                +3 min (test refund)
+              </button>
+            )}
             {DEADLINE_PRESETS.map((p) => (
               <button
                 key={p.label}

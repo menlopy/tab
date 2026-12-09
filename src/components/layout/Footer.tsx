@@ -67,12 +67,12 @@ export function Footer() {
                 </li>
                 <li>
                   <a
-                    href="https://explorer.solana.com/?cluster=devnet"
+                    href="https://explorer.solana.com/address/De1wXF1gVDnJxQpsK1ZB1EeudWyMa5BVDbAoADEmmmPe?cluster=devnet"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-[#111827]"
                   >
-                    Solana Explorer
+                    Devnet Escrow Program
                   </a>
                 </li>
               </ul>

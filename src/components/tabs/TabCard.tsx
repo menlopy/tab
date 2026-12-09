@@ -34,7 +34,7 @@ export function TabCard({
   return (
     <Link
       href={`/tabs/${tab.address}`}
-      className="group flex flex-col justify-between rounded-2xl border border-[#111827]/10 bg-white p-5 shadow-[0_1px_2px_rgba(17,24,39,0.04)] transition-all hover:border-[#111827]/25 hover:shadow-[0_8px_24px_rgba(17,24,39,0.07)]"
+      className="group flex flex-col justify-between rounded-2xl border border-[#111827]/12 bg-white p-5 shadow-[0_1px_2px_rgba(17,24,39,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#111827]/30 hover:shadow-[0_14px_30px_-14px_rgba(17,24,39,0.16)]"
     >
       <div>
         <div className="flex items-start justify-between gap-3">
@@ -64,14 +64,14 @@ export function TabCard({
       <div className="mt-5 space-y-3">
         <div>
           <div className="mb-1.5 flex items-baseline justify-between text-sm">
-            <span className="font-semibold text-[#111827]">
+            <span className="font-mono tab-num font-bold text-[#111827]">
               {formatUsdc(tab.totalContributed, {
                 showSymbol: true,
                 symbol: usdcSymbol,
               })}
             </span>
-            <span className="text-xs font-medium text-[#87919D]">
-              of {formatUsdc(tab.targetAmount)} ({Math.round(pct)}%)
+            <span className="font-mono tab-num text-xs font-medium text-[#64707D]">
+              / {formatUsdc(tab.targetAmount)} ({Math.round(pct)}%)
             </span>
           </div>
           <ProgressBar

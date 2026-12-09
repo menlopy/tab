@@ -21,6 +21,7 @@ import { ProgressBar } from "@/components/tabs/ProgressBar";
 import { ContributorList } from "@/components/tabs/ContributorList";
 import { QrShareCard, QrShareModal } from "@/components/tabs/QrShareCard";
 import { SettlementPanel } from "@/components/tabs/SettlementPanel";
+import { GroupReceiptCard } from "@/components/tabs/GroupReceiptCard";
 import {
   ContributionAccountData,
   getTabUiState,
@@ -304,6 +305,15 @@ export default function TabDetailPage() {
             tab={tab}
             userContribution={userContribution}
             onSettled={loadTab}
+          />
+
+          {/* Shareable & downloadable On-Chain Group Receipt when 100% funded or completed */}
+          <GroupReceiptCard
+            tab={tab}
+            uiState={uiState}
+            contributions={contributions}
+            mode={mode}
+            usdcSymbol={config.usdcSymbol}
           />
 
           {/* Contributor List */}

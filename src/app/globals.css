@@ -2,12 +2,13 @@
 
 :root {
   --tab-navy: #111827;
+  --tab-obsidian: #0B111E;
   --tab-navy-soft: #1F2937;
   --tab-lime: #C7F36B;
-  --tab-lime-hover: #B8E855;
-  --tab-white: #F7F8F4;
+  --tab-lime-hover: #B6E653;
+  --tab-white: #F4F5F0;
   --tab-surface: #FFFFFF;
-  --tab-slate: #87919D;
+  --tab-slate: #64707D;
   --tab-border: rgba(17, 24, 39, 0.1);
 }
 
@@ -19,6 +20,8 @@
   --color-soft-white: var(--tab-white);
   --color-slate-brand: var(--tab-slate);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-display), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 html,
@@ -30,24 +33,73 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), var(--font-inter), ui-sans-serif, sans-serif;
+}
+
+/* Subtle Swiss architectural grid backdrop for hero sections */
+.bg-tab-grid {
+  background-image:
+    linear-gradient(to right, rgba(17, 24, 39, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 24, 39, 0.045) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Tactile receipt tear-line divider (for TAB hero & settlement receipts) */
+.tab-receipt-tear {
+  position: relative;
+  border-top: 1px dashed rgba(247, 248, 244, 0.22);
+}
+
+.tab-receipt-tear::before,
+.tab-receipt-tear::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background-color: var(--tab-white);
+}
+
+.tab-receipt-tear::before {
+  left: -34px;
+}
+
+.tab-receipt-tear::after {
+  right: -34px;
+}
+
+.tab-receipt-tear-light {
+  position: relative;
+  border-top: 1px dashed rgba(17, 24, 39, 0.16);
+}
+
+.tab-num {
+  font-variant-numeric: tabular-nums;
+}
+
 /* Override Solana Wallet Adapter modal & button to match TAB's fintech aesthetic */
 .wallet-adapter-modal-wrapper {
-  background-color: #111827 !important;
+  background-color: #0B111E !important;
   border: 1px solid rgba(247, 248, 244, 0.12) !important;
-  border-radius: 16px !important;
+  border-radius: 18px !important;
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif !important;
-  box-shadow: 0 24px 48px -12px rgba(17, 24, 39, 0.45) !important;
+  box-shadow: 0 28px 56px -14px rgba(11, 17, 30, 0.55) !important;
 }
 
 .wallet-adapter-modal-title {
   color: #F7F8F4 !important;
+  font-family: var(--font-display), var(--font-inter), sans-serif !important;
   font-weight: 600 !important;
   font-size: 1.125rem !important;
 }
 
 .wallet-adapter-modal-list .wallet-adapter-button {
   background-color: rgba(247, 248, 244, 0.05) !important;
-  border-radius: 10px !important;
+  border-radius: 12px !important;
   color: #F7F8F4 !important;
   font-weight: 500 !important;
   transition: background-color 150ms ease !important;

@@ -30,19 +30,21 @@ When a group buys something together — a villa rental, team dinner, concert ti
 
 The blockchain is the single source of truth for all TAB financial state. No centralized database stores balances or custody of funds.
 
+- **Live Solana Devnet Program ID**: [`De1wXF1gVDnJxQpsK1ZB1EeudWyMa5BVDbAoADEmmmPe`](https://explorer.solana.com/address/De1wXF1gVDnJxQpsK1ZB1EeudWyMa5BVDbAoADEmmmPe?cluster=devnet)
 - **`Tab` PDA** (`["tab", creator, tab_id]`): Stores creator, recipient, title, description, target amount (`u64`), total contributed (`u64`), deadline (`i64`), USDC mint, lifecycle status (`Open`, `Funded`, `Released`), creation timestamp, and PDA bumps.
 - **`Vault` Token PDA** (`["vault", tab]`): SPL Token account owned by the `Tab` PDA. No admin withdrawal backdoor exists.
 - **`Contribution` PDA** (`["contribution", tab, contributor]`): Safely aggregates multiple contributions from the same wallet and tracks refund status.
 - **Instructions**: `create_tab`, `contribute_usdc`, `release_funds`, `refund_contribution`.
+- **Solana Actions / Blinks (`public/actions.json`, `/api/actions/tabs/[id]`)**: Exposes standard Solana Actions v2 metadata (`GET`) and unsigned `contribute_usdc` transactions (`POST`) plus dynamic per-TAB OpenGraph cards (`/tabs/[id]/opengraph-image`).
 
 ### CoinGecko Onchain DEX API (`src/lib/coingecko/`)
 
-CoinGecko powers TAB's token intelligence engine exclusively through server-side Next.js API routes (`/api/coingecko/token/[mint]` and `/api/coingecko/tokens`) so credentials never leak to the client:
+CoinGecko powers TAB's long-tail token intelligence engine exclusively through server-side Next.js API routes (`/api/coingecko/token/[mint]`, `/api/coingecko/tokens`, `/api/coingecko/search`, `/api/coingecko/trending`) so credentials never leak to the client:
 
-- Queries `GET /onchain/networks/solana/tokens/{address}`, `GET /onchain/networks/solana/tokens/multi/{addresses}`, and `GET /onchain/networks/solana/tokens/{address}/pools`.
+- Queries `GET /onchain/networks/solana/tokens/{address}`, `GET /onchain/networks/solana/tokens/multi/{addresses}`, `GET /onchain/networks/solana/tokens/{address}/pools`, `GET /onchain/networks/solana/pools/{pool}/ohlcv/hour` (24h sparklines), `GET /onchain/search/pools` (any long-tail Solana token or SPL mint lookup), and `GET /onchain/networks/solana/trending_pools` (live trending Solana long-tail tokens).
 - Supports both Pro (`x-cg-pro-api-key` on `pro-api.coingecko.com`) and Demo (`x-cg-demo-api-key` on `api.coingecko.com`).
-- Validates all payloads with Zod, caches responses with a 45-second TTL, handles HTTP 429 rate limits cleanly, and surfaces explicit configuration errors when `COINGECKO_API_KEY` is missing (never silently fabricating mock market data).
-- Evaluates liquidity tiers (`strong`, `moderate`, `low`, `insufficient`) and warns users about thin pools while clearly noting that DEX metrics do not prove token safety.
+- Validates all payloads with Zod, caches responses with a 45–60s TTL + in-flight request deduplication, handles HTTP 429 rate limits cleanly, and surfaces explicit configuration errors when `COINGECKO_API_KEY` is missing (never silently fabricating mock market data).
+- Evaluates liquidity tiers (`strong`, `moderate`, `low`, `insufficient`), computes live split-cost estimates and order-to-pool TVL depth ratios, and warns users about thin pools while clearly noting that DEX metrics do not prove token safety.
 
 ### Jupiter Swap API V2 (`src/lib/jupiter/`)
 
@@ -71,8 +73,8 @@ tab/
 │   │   ├── coingecko/     # Server-side CoinGecko Onchain DEX service & normalizer
 │   │   ├── jupiter/       # Server-side Jupiter Swap API V2 client
 │   │   └── utils/         # Exact BigInt accounting & validation
-│   └── __tests__/         # Vitest unit test suite (20 tests)
-└── docs/                  # Implementation plan, architecture, security, demo script
+│   └── __tests__/         # Vitest unit test suite (22 tests)
+└── docs/                  # Implementation plan, architecture, security, handoff
 ```
 
 ---
@@ -128,7 +130,7 @@ Open [http://localhost:3000](http://localhost:3000).
 ```bash
 npm run typecheck   # TypeScript strict check
 npm run lint        # ESLint
-npm run test        # Vitest (20 unit tests covering BigInt math, PDAs, codec, CoinGecko, Jupiter)
+npm run test        # Vitest (22 unit tests covering BigInt math, PDAs, codec, CoinGecko OHLCV/search, Jupiter)
 npm run build       # Next.js production build
 ```
 
@@ -170,8 +172,9 @@ Copy the deployed Devnet Program ID into `NEXT_PUBLIC_DEVNET_PROGRAM_ID` in `.en
 
 | Screen | Route | Highlights |
 |---|---|---|
-| Landing Page | `/` | Hero, interactive TAB preview, live CoinGecko supported assets grid |
-| Dashboard | `/dashboard` | Active TABs, funding progress, pending refunds, PDA lookup |
-| Create TAB | `/tabs/new` | Validation, real on-chain creation, shareable link & QR code |
-| TAB Detail & Settlement | `/tabs/[id]` | Progress card, live countdown, contributor ledger, release/refund panel |
-| Contribute & Success | `/tabs/[id]/contribute` | Token selector, CoinGecko DEX intelligence, Jupiter V2 quote & confirmation |
+| Landing Page | `/` | Architectural hero, live CoinGecko DEX ticker, interactive receipt preview, asymmetric Bento escrow architecture |
+| Dashboard | `/dashboard` | 4-column fintech KPI ledger, active TABs, pending refunds, direct PDA lookup |
+| Create TAB | `/tabs/new` | One-click templates, Devnet `+3 min` refund test preset, shareable QR, social & Solana Blink links |
+| TAB Detail & Settlement | `/tabs/[id]` | Live countdown, contributor ledger, release/refund panel, exportable PNG/text on-chain receipt |
+| Contribute & Success | `/tabs/[id]/contribute` | Live CoinGecko trending long-tail tokens, custom SPL mint search, 24h OHLCV sparkline, pool-depth estimator, `÷2..÷5` smart split |
+| Dynamic OG & Solana Blink | `/tabs/[id]/opengraph-image`, `/api/actions/tabs/[id]` | Live `1200x630` progress PNG card and Solana Actions v2 Blink endpoint |

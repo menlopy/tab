@@ -125,6 +125,11 @@ export default function DashboardPage() {
     [tabs, contribByTab]
   );
 
+  const totalPooledUsdc = useMemo(
+    () => tabs.reduce((acc, t) => acc + t.totalContributed, BigInt(0)),
+    [tabs]
+  );
+
   function handleLookupSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLookupError(null);
@@ -172,6 +177,56 @@ export default function DashboardPage() {
             <Plus className="h-4 w-4" />
             Create a TAB
           </Link>
+        </div>
+      </div>
+
+      {/* 4-Column Fintech KPI Ledger */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#111827]/10 rounded-2xl border border-[#111827]/12 bg-white shadow-[0_1px_2px_rgba(17,24,39,0.04)] overflow-hidden">
+        <div className="p-5">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#64707D]">
+            Total Pooled On-Chain
+          </p>
+          <p className="mt-1.5 font-mono tab-num text-2xl font-bold tracking-tight text-[#111827]">
+            {loading
+              ? "—"
+              : formatUsdc(totalPooledUsdc, {
+                  showSymbol: false,
+                })}
+          </p>
+          <p className="mt-0.5 text-[11px] text-[#64707D]">{config.usdcSymbol}</p>
+        </div>
+        <div className="p-5 border-l border-[#111827]/10 lg:border-l-0">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#64707D]">
+            Active TABs
+          </p>
+          <p className="mt-1.5 font-mono tab-num text-2xl font-bold tracking-tight text-[#111827]">
+            {loading ? "—" : activeTabs.length}
+          </p>
+          <p className="mt-0.5 text-[11px] text-[#64707D]">Open or ready</p>
+        </div>
+        <div className="p-5">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#64707D]">
+            Completed
+          </p>
+          <p className="mt-1.5 font-mono tab-num text-2xl font-bold tracking-tight text-[#111827]">
+            {loading ? "—" : completedTabs.length}
+          </p>
+          <p className="mt-0.5 text-[11px] text-[#64707D]">Released to host</p>
+        </div>
+        <div className="p-5 border-l border-[#111827]/10 lg:border-l-0">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#64707D]">
+            Your Pending Refunds
+          </p>
+          <p
+            className={`mt-1.5 font-mono tab-num text-2xl font-bold tracking-tight ${
+              pendingRefundTabs.length > 0 ? "text-amber-700" : "text-[#111827]"
+            }`}
+          >
+            {loading ? "—" : pendingRefundTabs.length}
+          </p>
+          <p className="mt-0.5 text-[11px] text-[#64707D]">
+            {connected ? "Claimable now" : "Connect wallet"}
+          </p>
         </div>
       </div>
 

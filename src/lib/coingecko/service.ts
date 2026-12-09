@@ -19,9 +19,20 @@ interface CacheEntry<T> {
 }
 
 const CACHE_TTL_MS = 45_000;
+const TRENDING_TTL_MS = 60_000;
+const TRENDING_EXCLUDED_MINTS = new Set([
+  "So11111111111111111111111111111111111111112",
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+]);
 const tokenCache = new Map<string, CacheEntry<NormalizedTokenMarket>>();
 const multiCache = new Map<string, CacheEntry<Record<string, NormalizedTokenMarket>>>();
 const searchCache = new Map<string, CacheEntry<NormalizedTokenSearchResult[]>>();
+let trendingCache: CacheEntry<NormalizedTokenSearchResult[]> | null = null;
+let inFlightTrending: Promise<
+  | { ok: true; data: NormalizedTokenSearchResult[]; cached: boolean }
+  | { ok: false; error: CoinGeckoApiError; status: number }
+> | null = null;
 const inFlightMulti = new Map<
   string,
   Promise<
@@ -412,4 +423,43 @@ export async function searchSolanaTokens(query: string): Promise<
   });
 
   return { ok: true, data: results, cached: false };
+}
+
+export async function getTrendingSolanaTokens(): Promise<
+  | { ok: true; data: NormalizedTokenSearchResult[]; cached: boolean }
+  | { ok: false; error: CoinGeckoApiError; status: number }
+> {
+  if (trendingCache && trendingCache.expiresAt > Date.now()) {
+    return { ok: true, data: trendingCache.value, cached: true };
+  }
+
+  if (inFlightTrending) {
+    return inFlightTrending;
+  }
+
+  inFlightTrending = (async () => {
+    const res = await fetchCoinGeckoJson(
+      "/onchain/networks/solana/trending_pools?include=base_token&page=1"
+    );
+    if (!res.ok) {
+      return res;
+    }
+
+    const normalized = normalizeSearchPoolsResponse(res.data)
+      .filter((t) => !TRENDING_EXCLUDED_MINTS.has(t.mint))
+      .slice(0, 6);
+
+    trendingCache = {
+      value: normalized,
+      expiresAt: Date.now() + TRENDING_TTL_MS,
+    };
+
+    return { ok: true as const, data: normalized, cached: false };
+  })();
+
+  try {
+    return await inFlightTrending;
+  } finally {
+    inFlightTrending = null;
+  }
 }

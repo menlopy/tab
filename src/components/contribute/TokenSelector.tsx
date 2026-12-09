@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Check, Loader2, Search, Sparkles, X } from "lucide-react";
+import { Check, Flame, Loader2, Search, Sparkles, X } from "lucide-react";
 import { SupportedToken } from "@/lib/config/tokens";
 import { NormalizedTokenSearchResult } from "@/lib/coingecko/types";
 import { SolanaNetworkMode } from "@/lib/config/networks";
@@ -34,6 +34,24 @@ export function TokenSelector({
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [results, setResults] = useState<NormalizedTokenSearchResult[]>([]);
+  const [trending, setTrending] = useState<NormalizedTokenSearchResult[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/coingecko/trending")
+      .then((r) => r.json())
+      .then((json) => {
+        if (active && json?.ok && Array.isArray(json.data)) {
+          setTrending(json.data);
+        }
+      })
+      .catch(() => {
+        // Non-fatal: search input still works
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -222,7 +240,7 @@ export function TokenSelector({
         })}
       </div>
 
-      {/* Long-tail Solana token search powered by CoinGecko Onchain API */}
+      {/* Long-tail Solana token search & live trending bar powered by CoinGecko Onchain API */}
       <div className="rounded-xl border border-dashed border-[#111827]/20 bg-[#F7F8F4]/65 p-3.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <button
@@ -251,6 +269,51 @@ export function TokenSelector({
             </button>
           )}
         </div>
+
+        {/* Live CoinGecko Trending Long-Tail Solana Tokens */}
+        {trending.length > 0 && (
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1 text-[11px] font-medium text-[#87919D]">
+              <Flame className="h-3 w-3 text-amber-600" />
+              <span>Live trending long-tail on Solana (CoinGecko):</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {trending.map((item) => {
+                const isSelected = item.mint === selectedMint;
+                const chg = item.priceChange24hPct;
+                return (
+                  <button
+                    key={item.mint}
+                    type="button"
+                    onClick={() => handlePickSearchResult(item)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                      isSelected
+                        ? "border-[#111827] bg-[#111827] text-[#C7F36B]"
+                        : "border-[#111827]/12 bg-white text-[#111827] hover:border-[#111827]/35"
+                    }`}
+                    title={`${item.name} · ${formatCompactUsd(item.topPoolReserveUsd)} TVL`}
+                  >
+                    <span>{item.symbol}</span>
+                    {chg !== null && (
+                      <span
+                        className={`text-[10px] font-medium ${
+                          isSelected
+                            ? "text-[#F7F8F4]/80"
+                            : chg >= 0
+                              ? "text-emerald-700"
+                              : "text-red-600"
+                        }`}
+                      >
+                        {chg >= 0 ? "+" : ""}
+                        {chg > 999 ? "999+" : chg.toFixed(0)}%
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {searchOpen && (
           <div className="space-y-2.5">

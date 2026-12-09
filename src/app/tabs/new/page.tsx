@@ -28,6 +28,36 @@ import { formatUsdc } from "@/lib/utils/amounts";
 import { generateTabId, shortenAddress } from "@/lib/utils/format";
 
 const TARGET_PRESETS = ["25", "100", "250", "500"];
+const TAB_TEMPLATES = [
+  {
+    label: "Group Trip",
+    title: "Lisbon Villa Weekend",
+    description: "4-night Airbnb split for the crew — releases automatically once 100% funded.",
+    targetUsdc: "20",
+    hours: 72,
+  },
+  {
+    label: "Team Dinner",
+    title: "Friday Team Dinner",
+    description: "Splitting dinner & drinks evenly across wallets. No awkward IOUs.",
+    targetUsdc: "12",
+    hours: 24,
+  },
+  {
+    label: "Concert Tickets",
+    title: "Festival Group Pass",
+    description: "Buying 4 group tickets together before the tier sells out.",
+    targetUsdc: "16",
+    hours: 48,
+  },
+  {
+    label: "Shared Gift",
+    title: "Birthday Gift Pool",
+    description: "Chipping in together for a group present. Auto-refund if target isn't met.",
+    targetUsdc: "10",
+    hours: 168,
+  },
+];
 const DEADLINE_PRESETS = [
   { label: "24 hours", hours: 24 },
   { label: "3 days", hours: 72 },
@@ -204,7 +234,16 @@ export default function CreateTabPage() {
           </div>
         </div>
 
-        <QrShareCard url={createdResult.shareUrl} title={createdResult.title} />
+        <QrShareCard
+          url={createdResult.shareUrl}
+          title={createdResult.title}
+          tabAddress={createdResult.tabPda}
+          remainingLabel={formatUsdc(createdResult.targetAmount, {
+            showSymbol: true,
+            symbol: config.usdcSymbol,
+          })}
+          progressPercent={0}
+        />
 
         <div className="flex flex-col sm:flex-row gap-3">
           <Link
@@ -256,6 +295,31 @@ export default function CreateTabPage() {
         onSubmit={handleSubmit}
         className="rounded-2xl border border-[#111827]/10 bg-white p-6 sm:p-8 shadow-xs space-y-6"
       >
+        {/* Quick Templates */}
+        <div className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#87919D]">
+            Quick templates
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {TAB_TEMPLATES.map((tpl) => (
+              <button
+                key={tpl.label}
+                type="button"
+                onClick={() => {
+                  setTitle(tpl.title);
+                  setDescription(tpl.description);
+                  setTargetUsdc(tpl.targetUsdc);
+                  applyDeadlinePreset(tpl.hours);
+                  setFieldErrors({});
+                }}
+                className="rounded-xl border border-[#111827]/12 bg-[#F7F8F4] px-3 py-1.5 text-xs font-medium text-[#111827] hover:border-[#111827]/35 hover:bg-[#C7F36B]/30 transition-colors cursor-pointer"
+              >
+                {tpl.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Purchase Title */}
         <div className="space-y-1.5">
           <label

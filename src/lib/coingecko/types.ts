@@ -101,6 +101,92 @@ export const CoinGeckoPoolsResponseSchema = z.object({
   data: z.array(CoinGeckoPoolSchema),
 });
 
+export const CoinGeckoOhlcvResponseSchema = z.object({
+  data: z.object({
+    id: z.string().optional(),
+    attributes: z.object({
+      ohlcv_list: z.array(z.array(z.number()).min(5)),
+    }),
+  }),
+});
+
+export const CoinGeckoSearchPoolsResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      id: z.string(),
+      type: z.string(),
+      attributes: z.object({
+        address: z.string(),
+        name: z.string().nullable().optional(),
+        base_token_price_usd: z.string().nullable().optional(),
+        reserve_in_usd: z.string().nullable().optional(),
+        volume_usd: z
+          .object({
+            h24: z.string().nullable().optional(),
+          })
+          .nullable()
+          .optional(),
+        price_change_percentage: z
+          .object({
+            h24: z.string().nullable().optional(),
+          })
+          .nullable()
+          .optional(),
+      }),
+      relationships: z
+        .object({
+          base_token: z
+            .object({
+              data: z
+                .object({
+                  id: z.string(),
+                  type: z.string().optional(),
+                })
+                .nullable()
+                .optional(),
+            })
+            .nullable()
+            .optional(),
+        })
+        .nullable()
+        .optional(),
+    })
+  ),
+  included: z
+    .array(
+      z.object({
+        id: z.string(),
+        type: z.string(),
+        attributes: z.object({
+          address: z.string(),
+          name: z.string().nullable().optional(),
+          symbol: z.string().nullable().optional(),
+          decimals: z.number().nullable().optional(),
+          image_url: z.string().nullable().optional(),
+        }),
+      })
+    )
+    .optional(),
+});
+
+export interface SparklinePoint {
+  timestamp: number;
+  priceUsd: number;
+}
+
+export interface NormalizedTokenSearchResult {
+  mint: string;
+  name: string;
+  symbol: string;
+  decimals: number;
+  imageUrl: string | null;
+  priceUsd: number | null;
+  topPoolReserveUsd: number | null;
+  volume24hUsd: number | null;
+  priceChange24hPct: number | null;
+  topPoolName: string | null;
+}
+
 export type LiquidityTier = "strong" | "moderate" | "low" | "insufficient";
 
 export interface NormalizedPool {
@@ -129,6 +215,7 @@ export interface NormalizedTokenMarket {
   priceChange24hPct: number | null;
   txCount24h: number | null;
   pools: NormalizedPool[];
+  sparkline24h: SparklinePoint[];
   liquidityTier: LiquidityTier;
   liquidityWarning: string | null;
   hasSufficientMarketData: boolean;

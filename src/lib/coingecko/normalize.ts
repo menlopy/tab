@@ -1,9 +1,13 @@
 import {
+  CoinGeckoOhlcvResponseSchema,
   CoinGeckoPoolsResponseSchema,
+  CoinGeckoSearchPoolsResponseSchema,
   CoinGeckoTokenResponseSchema,
   LiquidityTier,
   NormalizedPool,
   NormalizedTokenMarket,
+  NormalizedTokenSearchResult,
+  SparklinePoint,
 } from "./types";
 
 export const STRONG_LIQUIDITY_USD = 500_000;
@@ -107,9 +111,95 @@ export function normalizePoolsResponse(raw: unknown): NormalizedPool[] {
     .sort((a, b) => (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0));
 }
 
+export function normalizeOhlcvResponse(raw: unknown): SparklinePoint[] {
+  const parsed = CoinGeckoOhlcvResponseSchema.safeParse(raw);
+  if (!parsed.success) {
+    return [];
+  }
+
+  return parsed.data.data.attributes.ohlcv_list
+    .map((row) => ({
+      timestamp: row[0],
+      priceUsd: row[4],
+    }))
+    .filter(
+      (pt) =>
+        Number.isFinite(pt.timestamp) &&
+        Number.isFinite(pt.priceUsd) &&
+        pt.priceUsd > 0
+    )
+    .sort((a, b) => a.timestamp - b.timestamp);
+}
+
+export function normalizeSearchPoolsResponse(
+  raw: unknown
+): NormalizedTokenSearchResult[] {
+  const parsed = CoinGeckoSearchPoolsResponseSchema.safeParse(raw);
+  if (!parsed.success) {
+    return [];
+  }
+
+  const tokenById = new Map<
+    string,
+    {
+      address: string;
+      name: string;
+      symbol: string;
+      decimals: number;
+      imageUrl: string | null;
+    }
+  >();
+
+  for (const inc of parsed.data.included ?? []) {
+    if (inc.type === "token") {
+      tokenById.set(inc.id, {
+        address: inc.attributes.address,
+        name: inc.attributes.name || "Unknown Token",
+        symbol: (inc.attributes.symbol || "TOKEN").replace(/^\$/, ""),
+        decimals: inc.attributes.decimals ?? 6,
+        imageUrl: inc.attributes.image_url || null,
+      });
+    }
+  }
+
+  const byMint = new Map<string, NormalizedTokenSearchResult>();
+
+  for (const pool of parsed.data.data) {
+    const baseTokenId = pool.relationships?.base_token?.data?.id;
+    if (!baseTokenId) continue;
+    const tokenMeta = tokenById.get(baseTokenId);
+    if (!tokenMeta) continue;
+
+    const reserveUsd = parseNumericString(pool.attributes.reserve_in_usd);
+    const existing = byMint.get(tokenMeta.address);
+
+    if (!existing || (reserveUsd ?? 0) > (existing.topPoolReserveUsd ?? 0)) {
+      byMint.set(tokenMeta.address, {
+        mint: tokenMeta.address,
+        name: tokenMeta.name,
+        symbol: tokenMeta.symbol,
+        decimals: tokenMeta.decimals,
+        imageUrl: tokenMeta.imageUrl,
+        priceUsd: parseNumericString(pool.attributes.base_token_price_usd),
+        topPoolReserveUsd: reserveUsd,
+        volume24hUsd: parseNumericString(pool.attributes.volume_usd?.h24),
+        priceChange24hPct: parseNumericString(
+          pool.attributes.price_change_percentage?.h24
+        ),
+        topPoolName: pool.attributes.name || null,
+      });
+    }
+  }
+
+  return Array.from(byMint.values())
+    .sort((a, b) => (b.topPoolReserveUsd ?? 0) - (a.topPoolReserveUsd ?? 0))
+    .slice(0, 8);
+}
+
 export function normalizeTokenResponse(params: {
   rawToken: unknown;
   rawPools?: unknown;
+  rawOhlcv?: unknown;
   fetchedAt?: string;
   cached?: boolean;
 }): NormalizedTokenMarket | null {
@@ -166,6 +256,7 @@ export function normalizeTokenResponse(params: {
     priceChange24hPct: topPool?.priceChange24hPct ?? null,
     txCount24h,
     pools: pools.slice(0, 5),
+    sparkline24h: params.rawOhlcv ? normalizeOhlcvResponse(params.rawOhlcv) : [],
     liquidityTier: assessment.tier,
     liquidityWarning: assessment.warning,
     hasSufficientMarketData: assessment.hasSufficientMarketData,

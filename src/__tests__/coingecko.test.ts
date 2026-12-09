@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   assessLiquidity,
+  normalizeOhlcvResponse,
+  normalizeSearchPoolsResponse,
   normalizeTokenResponse,
 } from "@/lib/coingecko/normalize";
 import { getSolanaTokenMarketData } from "@/lib/coingecko/service";
@@ -110,5 +112,83 @@ describe("CoinGecko response normalization & configuration guard", () => {
       expect(result.status).toBe(400);
       expect(result.error.code).toBe("INVALID_MINT");
     }
+  });
+
+  it("normalizes 24h OHLCV candles into chronological sparkline points", () => {
+    const rawOhlcv = {
+      data: {
+        id: "pool_ohlcv",
+        attributes: {
+          ohlcv_list: [
+            [1700003600, 1.2, 1.3, 1.1, 1.25, 5000],
+            [1700000000, 1.0, 1.25, 0.95, 1.2, 4000],
+          ],
+        },
+      },
+    };
+    const points = normalizeOhlcvResponse(rawOhlcv);
+    expect(points).toHaveLength(2);
+    expect(points[0]).toEqual({ timestamp: 1700000000, priceUsd: 1.2 });
+    expect(points[1]).toEqual({ timestamp: 1700003600, priceUsd: 1.25 });
+  });
+
+  it("normalizes and deduplicates Solana long-tail pool search results by highest TVL", () => {
+    const rawSearch = {
+      data: [
+        {
+          id: "solana_pool_small",
+          type: "pool",
+          attributes: {
+            address: "poolSmall",
+            name: "$WIF / USDC",
+            base_token_price_usd: "0.115",
+            reserve_in_usd: "250000",
+            volume_usd: { h24: "40000" },
+            price_change_percentage: { h24: "4.2" },
+          },
+          relationships: {
+            base_token: {
+              data: { id: "solana_EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm" },
+            },
+          },
+        },
+        {
+          id: "solana_pool_large",
+          type: "pool",
+          attributes: {
+            address: "poolLarge",
+            name: "$WIF / SOL",
+            base_token_price_usd: "0.116",
+            reserve_in_usd: "3400000",
+            volume_usd: { h24: "900000" },
+            price_change_percentage: { h24: "4.5" },
+          },
+          relationships: {
+            base_token: {
+              data: { id: "solana_EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm" },
+            },
+          },
+        },
+      ],
+      included: [
+        {
+          id: "solana_EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+          type: "token",
+          attributes: {
+            address: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+            name: "dogwifhat",
+            symbol: "$WIF",
+            decimals: 6,
+            image_url: "https://example.com/wif.png",
+          },
+        },
+      ],
+    };
+
+    const results = normalizeSearchPoolsResponse(rawSearch);
+    expect(results).toHaveLength(1);
+    expect(results[0].symbol).toBe("WIF");
+    expect(results[0].topPoolReserveUsd).toBe(3400000);
+    expect(results[0].topPoolName).toBe("$WIF / SOL");
   });
 });

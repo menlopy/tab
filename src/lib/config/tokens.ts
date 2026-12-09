@@ -20,7 +20,9 @@ export interface SupportedToken {
   /** True if executable as a payment token in the active network mode */
   payableInCurrentMode: boolean;
   accentColor: string;
-  category: "Stablecoin" | "Native" | "Ecosystem" | "Liquid Staking";
+  category: "Stablecoin" | "Native" | "Ecosystem" | "Liquid Staking" | "Long-Tail";
+  imageUrl?: string | null;
+  isCustom?: boolean;
 }
 
 export const WRAPPED_SOL_MINT = "So11111111111111111111111111111111111111112";

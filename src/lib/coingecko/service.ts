@@ -3,9 +3,12 @@ import {
   CoinGeckoApiError,
   CoinGeckoMultiTokenResponseSchema,
   NormalizedTokenMarket,
+  NormalizedTokenSearchResult,
 } from "./types";
 import {
   assessLiquidity,
+  normalizeOhlcvResponse,
+  normalizeSearchPoolsResponse,
   normalizeTokenResponse,
   parseNumericString,
 } from "./normalize";
@@ -18,6 +21,14 @@ interface CacheEntry<T> {
 const CACHE_TTL_MS = 45_000;
 const tokenCache = new Map<string, CacheEntry<NormalizedTokenMarket>>();
 const multiCache = new Map<string, CacheEntry<Record<string, NormalizedTokenMarket>>>();
+const searchCache = new Map<string, CacheEntry<NormalizedTokenSearchResult[]>>();
+const inFlightMulti = new Map<
+  string,
+  Promise<
+    | { ok: true; data: Record<string, NormalizedTokenMarket>; fetchedAt: string }
+    | { ok: false; error: CoinGeckoApiError; status: number }
+  >
+>();
 
 function getCoinGeckoConfig(): {
   apiKey: string;
@@ -186,6 +197,17 @@ export async function getSolanaTokenMarketData(mint: string): Promise<
     };
   }
 
+  // Enrich with 24h hourly OHLCV sparkline from the top liquidity pool (non-fatal)
+  const topPoolAddress = normalized.pools[0]?.address;
+  if (topPoolAddress) {
+    const ohlcvRes = await fetchCoinGeckoJson(
+      `/onchain/networks/solana/pools/${encodeURIComponent(topPoolAddress)}/ohlcv/hour?aggregate=1&limit=24`
+    );
+    if (ohlcvRes.ok) {
+      normalized.sparkline24h = normalizeOhlcvResponse(ohlcvRes.data);
+    }
+  }
+
   tokenCache.set(mint, {
     value: normalized,
     expiresAt: Date.now() + CACHE_TTL_MS,
@@ -234,68 +256,160 @@ export async function getMultipleSolanaTokensMarketData(
     };
   }
 
-  const joined = uniqueValid.map(encodeURIComponent).join("%2C");
+  const pending = inFlightMulti.get(cacheKey);
+  if (pending) {
+    return pending;
+  }
+
+  const requestPromise = (async (): Promise<
+    | { ok: true; data: Record<string, NormalizedTokenMarket>; fetchedAt: string }
+    | { ok: false; error: CoinGeckoApiError; status: number }
+  > => {
+    const joined = uniqueValid.map(encodeURIComponent).join("%2C");
+    const res = await fetchCoinGeckoJson(
+      `/onchain/networks/solana/tokens/multi/${joined}`
+    );
+    if (!res.ok) {
+      return res;
+    }
+
+    const parsed = CoinGeckoMultiTokenResponseSchema.safeParse(res.data);
+    if (!parsed.success) {
+      return {
+        ok: false,
+        status: 502,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Unexpected multi-token response format from CoinGecko API.",
+        },
+      };
+    }
+
+    const fetchedAt = new Date().toISOString();
+    const result: Record<string, NormalizedTokenMarket> = {};
+
+    for (const item of parsed.data.data) {
+      const attrs = item.attributes;
+      const priceUsd = parseNumericString(attrs.price_usd);
+      const totalLiquidityUsd = parseNumericString(attrs.total_reserve_in_usd);
+      const volume24hUsd = parseNumericString(attrs.volume_usd?.h24);
+      const assessment = assessLiquidity({
+        priceUsd,
+        totalLiquidityUsd,
+        volume24hUsd,
+        poolCount: totalLiquidityUsd && totalLiquidityUsd > 0 ? 1 : 0,
+      });
+
+      result[attrs.address] = {
+        mint: attrs.address,
+        name: attrs.name || "Unknown Token",
+        symbol: attrs.symbol || "TOKEN",
+        decimals: attrs.decimals ?? null,
+        imageUrl: attrs.image_url || null,
+        priceUsd,
+        totalLiquidityUsd,
+        volume24hUsd,
+        marketCapUsd: parseNumericString(attrs.market_cap_usd),
+        fdvUsd: parseNumericString(attrs.fdv_usd),
+        priceChange24hPct: null,
+        txCount24h: null,
+        pools: [],
+        sparkline24h: [],
+        liquidityTier: assessment.tier,
+        liquidityWarning: assessment.warning,
+        hasSufficientMarketData: assessment.hasSufficientMarketData,
+        marketDataNetwork: "solana-mainnet",
+        fetchedAt,
+        cached: false,
+      };
+    }
+
+    multiCache.set(cacheKey, {
+      value: result,
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    });
+
+    return { ok: true, data: result, fetchedAt };
+  })();
+
+  inFlightMulti.set(cacheKey, requestPromise);
+  try {
+    return await requestPromise;
+  } finally {
+    inFlightMulti.delete(cacheKey);
+  }
+}
+
+export async function searchSolanaTokens(query: string): Promise<
+  | { ok: true; data: NormalizedTokenSearchResult[]; cached: boolean }
+  | { ok: false; error: CoinGeckoApiError; status: number }
+> {
+  const trimmed = query.trim();
+  if (trimmed.length < 2 || trimmed.length > 64) {
+    return {
+      ok: false,
+      status: 400,
+      error: {
+        code: "INVALID_MINT",
+        message: "Enter at least 2 characters (token symbol, name, or Solana mint address).",
+      },
+    };
+  }
+
+  const cacheKey = trimmed.toLowerCase();
+  const cached = searchCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return { ok: true, data: cached.value, cached: true };
+  }
+
+  // If the user pasted a valid Solana mint address directly, look it up via token endpoint
+  let isMintAddress = false;
+  try {
+    new PublicKey(trimmed);
+    isMintAddress = trimmed.length >= 32;
+  } catch {
+    isMintAddress = false;
+  }
+
+  if (isMintAddress) {
+    const tokenRes = await getSolanaTokenMarketData(trimmed);
+    if (!tokenRes.ok) {
+      return tokenRes;
+    }
+    const t = tokenRes.data;
+    const single: NormalizedTokenSearchResult[] = [
+      {
+        mint: t.mint,
+        name: t.name,
+        symbol: t.symbol.replace(/^\$/, ""),
+        decimals: t.decimals ?? 6,
+        imageUrl: t.imageUrl,
+        priceUsd: t.priceUsd,
+        topPoolReserveUsd: t.pools[0]?.reserveUsd ?? t.totalLiquidityUsd,
+        volume24hUsd: t.volume24hUsd,
+        priceChange24hPct: t.priceChange24hPct,
+        topPoolName: t.pools[0]?.name ?? null,
+      },
+    ];
+    searchCache.set(cacheKey, {
+      value: single,
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    });
+    return { ok: true, data: single, cached: false };
+  }
+
   const res = await fetchCoinGeckoJson(
-    `/onchain/networks/solana/tokens/multi/${joined}`
+    `/onchain/search/pools?query=${encodeURIComponent(trimmed)}&network=solana&include=base_token`
   );
   if (!res.ok) {
     return res;
   }
 
-  const parsed = CoinGeckoMultiTokenResponseSchema.safeParse(res.data);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      status: 502,
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Unexpected multi-token response format from CoinGecko API.",
-      },
-    };
-  }
-
-  const fetchedAt = new Date().toISOString();
-  const result: Record<string, NormalizedTokenMarket> = {};
-
-  for (const item of parsed.data.data) {
-    const attrs = item.attributes;
-    const priceUsd = parseNumericString(attrs.price_usd);
-    const totalLiquidityUsd = parseNumericString(attrs.total_reserve_in_usd);
-    const volume24hUsd = parseNumericString(attrs.volume_usd?.h24);
-    const assessment = assessLiquidity({
-      priceUsd,
-      totalLiquidityUsd,
-      volume24hUsd,
-      poolCount: totalLiquidityUsd && totalLiquidityUsd > 0 ? 1 : 0,
-    });
-
-    result[attrs.address] = {
-      mint: attrs.address,
-      name: attrs.name || "Unknown Token",
-      symbol: attrs.symbol || "TOKEN",
-      decimals: attrs.decimals ?? null,
-      imageUrl: attrs.image_url || null,
-      priceUsd,
-      totalLiquidityUsd,
-      volume24hUsd,
-      marketCapUsd: parseNumericString(attrs.market_cap_usd),
-      fdvUsd: parseNumericString(attrs.fdv_usd),
-      priceChange24hPct: null,
-      txCount24h: null,
-      pools: [],
-      liquidityTier: assessment.tier,
-      liquidityWarning: assessment.warning,
-      hasSufficientMarketData: assessment.hasSufficientMarketData,
-      marketDataNetwork: "solana-mainnet",
-      fetchedAt,
-      cached: false,
-    };
-  }
-
-  multiCache.set(cacheKey, {
-    value: result,
+  const results = normalizeSearchPoolsResponse(res.data);
+  searchCache.set(cacheKey, {
+    value: results,
     expiresAt: Date.now() + CACHE_TTL_MS,
   });
 
-  return { ok: true, data: result, fetchedAt };
+  return { ok: true, data: results, cached: false };
 }

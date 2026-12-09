@@ -11,6 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { SupportedAssetsGrid } from "@/components/landing/SupportedAssetsGrid";
+import { InteractiveHeroPreview } from "@/components/landing/InteractiveHeroPreview";
 
 export default function LandingPage() {
   return (
@@ -69,89 +70,9 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Product anatomy preview card */}
+          {/* Interactive product anatomy preview card powered by live CoinGecko prices */}
           <div className="lg:col-span-5">
-            <div className="rounded-3xl bg-[#111827] p-6 sm:p-7 text-[#F7F8F4] shadow-[0_24px_48px_-16px_rgba(17,24,39,0.32)] border border-[#111827]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C7F36B]/15 px-3 py-1 text-xs font-semibold text-[#C7F36B]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#C7F36B]" />
-                  Open TAB
-                </span>
-                <span className="text-[11px] font-medium text-[#F7F8F4]/55">
-                  Example Preview
-                </span>
-              </div>
-
-              <div className="mt-5">
-                <h2 className="text-xl font-semibold tracking-tight">
-                  Lisbon Villa Weekend
-                </h2>
-                <p className="mt-1 text-xs text-[#F7F8F4]/65">
-                  4-night group booking · Releases automatically at 100%
-                </p>
-              </div>
-
-              <div className="mt-6 space-y-2.5">
-                <div className="flex items-baseline justify-between">
-                  <div>
-                    <span className="text-3xl font-bold tracking-tight">
-                      $900.00
-                    </span>
-                    <span className="ml-1.5 text-xs text-[#F7F8F4]/60">
-                      USDC raised
-                    </span>
-                  </div>
-                  <span className="text-xs font-semibold text-[#C7F36B]">
-                    75% of $1,200
-                  </span>
-                </div>
-
-                <div className="h-3 w-full overflow-hidden rounded-full bg-white/15">
-                  <div className="h-full w-3/4 rounded-full bg-[#C7F36B]" />
-                </div>
-
-                <div className="flex items-center justify-between text-[11px] text-[#F7F8F4]/60">
-                  <span>$300.00 remaining</span>
-                  <span>2d 14h left</span>
-                </div>
-              </div>
-
-              <div className="mt-6 space-y-2 border-t border-white/10 pt-5">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-[#F7F8F4]/50">
-                  Recent contributions
-                </p>
-                {[
-                  { wallet: "7xKp...9mQa", via: "Paid via SOL -> USDC", amount: "$300.00" },
-                  { wallet: "4nRv...2cLw", via: "Paid directly in USDC", amount: "$300.00" },
-                  { wallet: "9bTz...6hYe", via: "Paid via JUP -> USDC", amount: "$300.00" },
-                ].map((row) => (
-                  <div
-                    key={row.wallet}
-                    className="flex items-center justify-between rounded-xl bg-white/6 px-3.5 py-2.5 text-xs"
-                  >
-                    <div>
-                      <p className="font-mono font-medium text-[#F7F8F4]">
-                        {row.wallet}
-                      </p>
-                      <p className="text-[11px] text-[#F7F8F4]/55">{row.via}</p>
-                    </div>
-                    <span className="font-semibold text-[#C7F36B]">
-                      {row.amount}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-5">
-                <Link
-                  href="/tabs/new"
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#C7F36B] px-4 py-3 text-sm font-semibold text-[#111827] hover:bg-[#B8E855] transition-colors"
-                >
-                  <span>Start your own TAB</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
+            <InteractiveHeroPreview />
           </div>
         </div>
       </section>

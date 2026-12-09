@@ -65,6 +65,12 @@ export default function ContributePage() {
     [mode, config.usdcMint]
   );
 
+  const [customTokens, setCustomTokens] = useState<SupportedToken[]>([]);
+  const allTokens = useMemo(
+    () => [...tokens, ...customTokens],
+    [tokens, customTokens]
+  );
+
   const [tab, setTab] = useState<TabAccountData | null>(null);
   const [tabLoading, setTabLoading] = useState(true);
   const [tabError, setTabError] = useState<string | null>(null);
@@ -108,6 +114,7 @@ export default function ContributePage() {
 
   // Keep selected token synced when network mode switches
   useEffect(() => {
+    setCustomTokens([]);
     setSelectedToken(tokens[0]);
     setQuote(null);
     setQuoteError(null);
@@ -461,19 +468,60 @@ export default function ContributePage() {
     }
   }
 
-  function fillPercentageOfRemaining(numerator: bigint, denominator: bigint) {
-    if (!tab || !selectedToken.directEscrowAsset) return;
-    const targetPortion = (remainingUsdc * numerator) / denominator;
-    const capped =
-      selectedBalance > BigInt(0) && targetPortion > selectedBalance
-        ? selectedBalance
-        : targetPortion;
-    setAmountInput(
-      formatTokenAmount(capped, USDC_DECIMALS, {
-        maxFractionDigits: 2,
-        useGrouping: false,
-      })
-    );
+  function fillSplitByPeople(people: number) {
+    if (!tab || people <= 0) return;
+
+    if (selectedToken.directEscrowAsset) {
+      const targetPortion = tab.targetAmount / BigInt(people);
+      const bounded =
+        targetPortion > remainingUsdc ? remainingUsdc : targetPortion;
+      const capped =
+        selectedBalance > BigInt(0) && bounded > selectedBalance
+          ? selectedBalance
+          : bounded;
+      setAmountInput(
+        formatTokenAmount(capped, USDC_DECIMALS, {
+          maxFractionDigits: 2,
+          useGrouping: false,
+        })
+      );
+      return;
+    }
+
+    if (marketData?.priceUsd && marketData.priceUsd > 0) {
+      const targetUsd = Number(tab.targetAmount) / 1_000_000 / people;
+      const remUsd = Number(remainingUsdc) / 1_000_000;
+      const shareUsd = Math.min(targetUsd, remUsd);
+      const qty = shareUsd / marketData.priceUsd;
+      setAmountInput(
+        qty >= 100 ? qty.toFixed(2) : qty >= 1 ? qty.toFixed(4) : qty.toFixed(6)
+      );
+    }
+  }
+
+  function fillRemainingAmount() {
+    if (!tab) return;
+    if (selectedToken.directEscrowAsset) {
+      const capped =
+        selectedBalance > BigInt(0) && remainingUsdc > selectedBalance
+          ? selectedBalance
+          : remainingUsdc;
+      setAmountInput(
+        formatTokenAmount(capped, USDC_DECIMALS, {
+          maxFractionDigits: 2,
+          useGrouping: false,
+        })
+      );
+      return;
+    }
+
+    if (marketData?.priceUsd && marketData.priceUsd > 0) {
+      const remUsd = Number(remainingUsdc) / 1_000_000;
+      const qty = remUsd / marketData.priceUsd;
+      setAmountInput(
+        qty >= 100 ? qty.toFixed(2) : qty >= 1 ? qty.toFixed(4) : qty.toFixed(6)
+      );
+    }
   }
 
   if (tabLoading) {
@@ -649,11 +697,21 @@ export default function ContributePage() {
                 </div>
 
                 <TokenSelector
-                  tokens={tokens}
+                  tokens={allTokens}
                   selectedMint={selectedToken.mint}
                   balances={balances}
                   connected={connected}
+                  networkMode={mode}
                   onSelect={(tok) => {
+                    setSelectedToken(tok);
+                    setTxError(null);
+                  }}
+                  onSelectCustomToken={(tok) => {
+                    setCustomTokens((prev) =>
+                      prev.some((t) => t.mint === tok.mint)
+                        ? prev
+                        : [...prev, tok]
+                    );
                     setSelectedToken(tok);
                     setTxError(null);
                   }}
@@ -723,35 +781,33 @@ export default function ContributePage() {
                   </span>
                 </div>
 
-                {selectedToken.directEscrowAsset && (
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        fillPercentageOfRemaining(BigInt(25), BigInt(100))
-                      }
-                      className="rounded-lg border border-[#111827]/12 bg-[#F7F8F4] px-3 py-1 text-xs font-medium text-[#111827] hover:border-[#111827]/30 cursor-pointer"
-                    >
-                      25% of remaining
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        fillPercentageOfRemaining(BigInt(50), BigInt(100))
-                      }
-                      className="rounded-lg border border-[#111827]/12 bg-[#F7F8F4] px-3 py-1 text-xs font-medium text-[#111827] hover:border-[#111827]/30 cursor-pointer"
-                    >
-                      50% of remaining
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        fillPercentageOfRemaining(BigInt(1), BigInt(1))
-                      }
-                      className="rounded-lg border border-[#111827]/12 bg-[#F7F8F4] px-3 py-1 text-xs font-medium text-[#111827] hover:border-[#111827]/30 cursor-pointer"
-                    >
-                      Fill remaining ({formatUsdc(remainingUsdc)})
-                    </button>
+                {(selectedToken.directEscrowAsset ||
+                  (marketData?.priceUsd && marketData.priceUsd > 0)) && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-medium text-[#87919D]">
+                      Smart split presets{" "}
+                      {!selectedToken.directEscrowAsset &&
+                        `(converted live via CoinGecko)`}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {[2, 3, 4, 5].map((people) => (
+                        <button
+                          key={people}
+                          type="button"
+                          onClick={() => fillSplitByPeople(people)}
+                          className="rounded-lg border border-[#111827]/12 bg-[#F7F8F4] px-3 py-1 text-xs font-medium text-[#111827] hover:border-[#111827]/35 cursor-pointer"
+                        >
+                          ÷{people} split
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={fillRemainingAmount}
+                        className="rounded-lg border border-[#111827]/20 bg-[#C7F36B]/35 px-3 py-1 text-xs font-semibold text-[#111827] hover:bg-[#C7F36B]/55 cursor-pointer"
+                      >
+                        Pay remaining ({formatUsdc(remainingUsdc)})
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -912,6 +968,16 @@ export default function ContributePage() {
               marketData={marketData}
               loading={marketLoading}
               error={marketError}
+              remainingUsdc={remainingUsdc}
+              enteredTokenAmount={
+                Number.isFinite(Number(amountInput)) && Number(amountInput) > 0
+                  ? Number(amountInput)
+                  : null
+              }
+              onApplyEstimatedAmount={(amt) => {
+                setAmountInput(amt);
+                setTxError(null);
+              }}
               onRefresh={() => void fetchMarketIntel(selectedToken.coingeckoMint)}
             />
           </div>

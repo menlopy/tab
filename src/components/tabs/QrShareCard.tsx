@@ -1,17 +1,47 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Check, Copy, Share2, X } from "lucide-react";
+import { Check, Copy, MessageCircle, Send, Share2, X, Zap } from "lucide-react";
 
 interface QrShareCardProps {
   url: string;
   title: string;
   compact?: boolean;
+  tabAddress?: string;
+  remainingLabel?: string;
+  progressPercent?: number;
 }
 
-export function QrShareCard({ url, title, compact = false }: QrShareCardProps) {
+export function QrShareCard({
+  url,
+  title,
+  compact = false,
+  tabAddress,
+  remainingLabel,
+  progressPercent,
+}: QrShareCardProps) {
   const [copied, setCopied] = useState(false);
+  const [copiedBlink, setCopiedBlink] = useState(false);
+
+  const inviteText = useMemo(() => {
+    const progressPart =
+      progressPercent !== undefined && remainingLabel
+        ? ` (${progressPercent}% funded, ${remainingLabel} left)`
+        : "";
+    return `Chip in on "${title}"${progressPart} on TAB — non-custodial Solana group checkout:`;
+  }, [title, progressPercent, remainingLabel]);
+
+  const blinkDialUrl = useMemo(() => {
+    if (!tabAddress) return null;
+    try {
+      const origin = new URL(url).origin;
+      const actionUrl = `solana-action:${origin}/api/actions/tabs/${tabAddress}`;
+      return `https://dial.to/?action=${encodeURIComponent(actionUrl)}&cluster=devnet`;
+    } catch {
+      return null;
+    }
+  }, [url, tabAddress]);
 
   async function handleCopy() {
     try {
@@ -23,12 +53,23 @@ export function QrShareCard({ url, title, compact = false }: QrShareCardProps) {
     }
   }
 
+  async function handleCopyBlink() {
+    if (!blinkDialUrl) return;
+    try {
+      await navigator.clipboard.writeText(blinkDialUrl);
+      setCopiedBlink(true);
+      setTimeout(() => setCopiedBlink(false), 2000);
+    } catch {
+      // Fallback ignored
+    }
+  }
+
   async function handleNativeShare() {
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share({
           title: `Contribute to ${title} on TAB`,
-          text: `Chip in on "${title}" using any supported Solana token.`,
+          text: inviteText,
           url,
         });
         return;
@@ -39,13 +80,17 @@ export function QrShareCard({ url, title, compact = false }: QrShareCardProps) {
     await handleCopy();
   }
 
+  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(`${inviteText} ${url}`)}`;
+  const telegramHref = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(inviteText)}`;
+  const twitterHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(`${inviteText} ${url}`)}`;
+
   return (
     <div className="rounded-2xl border border-[#111827]/10 bg-white p-5">
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-sm font-semibold text-[#111827]">Share this TAB</p>
           <p className="text-xs text-[#87919D]">
-            Friends can scan or open the link to contribute.
+            Friends can scan, open, or pay via Solana Blink.
           </p>
         </div>
         <button
@@ -100,6 +145,58 @@ export function QrShareCard({ url, title, compact = false }: QrShareCardProps) {
           )}
         </button>
       </div>
+
+      {/* Social quick-share row */}
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#111827]/12 bg-[#F7F8F4]/70 px-2.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#111827]/6 transition-colors"
+        >
+          <MessageCircle className="h-3.5 w-3.5" />
+          <span>WhatsApp</span>
+        </a>
+        <a
+          href={telegramHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#111827]/12 bg-[#F7F8F4]/70 px-2.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#111827]/6 transition-colors"
+        >
+          <Send className="h-3.5 w-3.5" />
+          <span>Telegram</span>
+        </a>
+        <a
+          href={twitterHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#111827]/12 bg-[#F7F8F4]/70 px-2.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#111827]/6 transition-colors"
+        >
+          <span className="font-bold">𝕏</span>
+          <span>Post</span>
+        </a>
+      </div>
+
+      {/* Solana Action / Blink URL copy */}
+      {blinkDialUrl && (
+        <button
+          type="button"
+          onClick={handleCopyBlink}
+          className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#111827]/15 bg-[#C7F36B]/30 px-3 py-2 text-xs font-semibold text-[#111827] hover:bg-[#C7F36B]/50 transition-colors cursor-pointer"
+        >
+          {copiedBlink ? (
+            <>
+              <Check className="h-3.5 w-3.5" />
+              <span>Solana Blink link copied!</span>
+            </>
+          ) : (
+            <>
+              <Zap className="h-3.5 w-3.5" />
+              <span>Copy Solana Blink (Action) link</span>
+            </>
+          )}
+        </button>
+      )}
     </div>
   );
 }
@@ -109,11 +206,17 @@ export function QrShareModal({
   onClose,
   url,
   title,
+  tabAddress,
+  remainingLabel,
+  progressPercent,
 }: {
   open: boolean;
   onClose: () => void;
   url: string;
   title: string;
+  tabAddress?: string;
+  remainingLabel?: string;
+  progressPercent?: number;
 }) {
   if (!open) return null;
 
@@ -134,7 +237,13 @@ export function QrShareModal({
         >
           <X className="h-4 w-4" />
         </button>
-        <QrShareCard url={url} title={title} />
+        <QrShareCard
+          url={url}
+          title={title}
+          tabAddress={tabAddress}
+          remainingLabel={remainingLabel}
+          progressPercent={progressPercent}
+        />
       </div>
     </div>
   );

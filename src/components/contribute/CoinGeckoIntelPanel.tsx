@@ -5,6 +5,7 @@ import {
   Activity,
   AlertTriangle,
   BarChart3,
+  Calculator,
   Clock,
   Droplets,
   Info,
@@ -18,6 +19,7 @@ import {
 import { SupportedToken } from "@/lib/config/tokens";
 import { SolanaNetworkMode } from "@/lib/config/networks";
 import { CoinGeckoAttribution } from "@/components/brand/CoinGeckoAttribution";
+import { SparklineChart } from "@/components/contribute/SparklineChart";
 import { formatCompactUsd, formatUsd } from "@/lib/utils/format";
 
 interface CoinGeckoIntelPanelProps {
@@ -26,7 +28,18 @@ interface CoinGeckoIntelPanelProps {
   marketData: NormalizedTokenMarket | null;
   loading: boolean;
   error: CoinGeckoApiError | null;
+  remainingUsdc?: bigint;
+  enteredTokenAmount?: number | null;
+  onApplyEstimatedAmount?: (amountText: string) => void;
   onRefresh: () => void;
+}
+
+function formatEstimatedTokenQty(qty: number): string {
+  if (!Number.isFinite(qty) || qty <= 0) return "0";
+  if (qty >= 10_000) return Math.round(qty).toString();
+  if (qty >= 100) return qty.toFixed(2);
+  if (qty >= 1) return qty.toFixed(4);
+  return qty.toFixed(6);
 }
 
 const TIER_STYLES: Record<
@@ -57,9 +70,38 @@ export function CoinGeckoIntelPanel({
   marketData,
   loading,
   error,
+  remainingUsdc,
+  enteredTokenAmount,
+  onApplyEstimatedAmount,
   onRefresh,
 }: CoinGeckoIntelPanelProps) {
   const tierInfo = marketData ? TIER_STYLES[marketData.liquidityTier] : null;
+  const remainingUsd =
+    remainingUsdc !== undefined ? Number(remainingUsdc) / 1_000_000 : null;
+  const estimatedTokensForRemaining =
+    !token.directEscrowAsset &&
+    remainingUsd !== null &&
+    remainingUsd > 0 &&
+    marketData?.priceUsd &&
+    marketData.priceUsd > 0
+      ? remainingUsd / marketData.priceUsd
+      : null;
+  const enteredUsdValue =
+    enteredTokenAmount &&
+    enteredTokenAmount > 0 &&
+    marketData?.priceUsd &&
+    marketData.priceUsd > 0
+      ? enteredTokenAmount * marketData.priceUsd
+      : null;
+  const topPoolReserve = marketData?.pools[0]?.reserveUsd ?? marketData?.totalLiquidityUsd ?? null;
+  const activeUsdForImpact = enteredUsdValue ?? remainingUsd;
+  const poolSharePct =
+    activeUsdForImpact &&
+    activeUsdForImpact > 0 &&
+    topPoolReserve &&
+    topPoolReserve > 0
+      ? (activeUsdForImpact / topPoolReserve) * 100
+      : null;
 
   const swapStatusLabel = token.directEscrowAsset
     ? networkMode === "devnet"
@@ -223,6 +265,88 @@ export function CoinGeckoIntelPanel({
               </p>
             </div>
           </div>
+
+          {marketData.sparkline24h && marketData.sparkline24h.length >= 2 && (
+            <SparklineChart
+              points={marketData.sparkline24h}
+              symbol={token.symbol}
+            />
+          )}
+
+          {!token.directEscrowAsset &&
+            estimatedTokensForRemaining !== null &&
+            remainingUsd !== null && (
+              <div className="rounded-xl border border-[#111827]/12 bg-[#111827] p-4 text-[#F7F8F4] space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C7F36B]">
+                    <Calculator className="h-3.5 w-3.5" />
+                    Live Pay-With-{token.symbol} Estimator
+                  </span>
+                  <span className="text-[10px] text-[#F7F8F4]/60">
+                    CoinGecko Ref Price
+                  </span>
+                </div>
+
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs text-[#F7F8F4]/75">
+                    To cover remaining {formatUsd(remainingUsd)}:
+                  </span>
+                  <span className="font-mono text-sm font-bold text-[#C7F36B]">
+                    ~{Number(formatEstimatedTokenQty(estimatedTokensForRemaining)).toLocaleString()}{" "}
+                    {token.symbol}
+                  </span>
+                </div>
+
+                {enteredUsdValue !== null && (
+                  <div className="flex items-baseline justify-between gap-2 text-xs border-t border-white/10 pt-2">
+                    <span className="text-[#F7F8F4]/70">
+                      Your entered amount value:
+                    </span>
+                    <span className="font-semibold text-[#F7F8F4]">
+                      ~{formatUsd(enteredUsdValue)}
+                    </span>
+                  </div>
+                )}
+
+                {poolSharePct !== null && (
+                  <div className="flex items-center justify-between gap-2 text-[11px] border-t border-white/10 pt-2">
+                    <span className="text-[#F7F8F4]/65">
+                      Order vs. top pool TVL:
+                    </span>
+                    <span
+                      className={`font-semibold ${
+                        poolSharePct > 1
+                          ? "text-amber-300"
+                          : poolSharePct > 0.1
+                            ? "text-sky-300"
+                            : "text-[#C7F36B]"
+                      }`}
+                    >
+                      {poolSharePct < 0.01
+                        ? "<0.01% (Deep)"
+                        : `${poolSharePct.toFixed(2)}%${
+                            poolSharePct > 1 ? " (High impact)" : " (Healthy)"
+                          }`}
+                    </span>
+                  </div>
+                )}
+
+                {onApplyEstimatedAmount && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onApplyEstimatedAmount(
+                        formatEstimatedTokenQty(estimatedTokensForRemaining)
+                      )
+                    }
+                    className="w-full rounded-lg bg-[#C7F36B] px-3 py-2 text-xs font-semibold text-[#111827] hover:bg-[#B8E855] transition-colors cursor-pointer"
+                  >
+                    Preview ~{Number(formatEstimatedTokenQty(estimatedTokensForRemaining)).toLocaleString()}{" "}
+                    {token.symbol} in calculator
+                  </button>
+                )}
+              </div>
+            )}
 
           {marketData.liquidityWarning && (
             <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">

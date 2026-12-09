@@ -327,7 +327,17 @@ export default function TabDetailPage() {
 
         {/* Right Sidebar */}
         <div className="lg:col-span-4 space-y-6">
-          <QrShareCard url={shareUrl} title={tab.title} compact />
+          <QrShareCard
+            url={shareUrl}
+            title={tab.title}
+            tabAddress={tab.address}
+            remainingLabel={formatUsdc(remaining, {
+              showSymbol: true,
+              symbol: config.usdcSymbol,
+            })}
+            progressPercent={Math.round(pct)}
+            compact
+          />
 
           {/* On-Chain Escrow Metadata */}
           <div className="rounded-2xl border border-[#111827]/10 bg-white p-5 space-y-3.5">
@@ -382,6 +392,12 @@ export default function TabDetailPage() {
         onClose={() => setShareModalOpen(false)}
         url={shareUrl}
         title={tab.title}
+        tabAddress={tab.address}
+        remainingLabel={formatUsdc(remaining, {
+          showSymbol: true,
+          symbol: config.usdcSymbol,
+        })}
+        progressPercent={Math.round(pct)}
       />
     </div>
   );

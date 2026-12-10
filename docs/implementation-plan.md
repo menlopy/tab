@@ -46,8 +46,7 @@ tab/
 ├── docs/
 │   ├── implementation-plan.md     # This plan
 │   ├── architecture.md            # System & data flow architecture
-│   ├── security.md                # Threat model, audit disclaimers, invariants
-│   └── demo-script.md             # <= 3-minute hackathon demo script
+│   └── security.md                # Threat model, audit disclaimers, invariants
 ├── programs/
 │   └── tab_escrow/
 │       ├── Cargo.toml
@@ -219,4 +218,4 @@ Security invariants:
 2. **Phase 2 — Anchor Escrow Program**: Complete Rust Anchor program (`programs/tab_escrow`), IDL, TypeScript PDA/instruction SDK, and comprehensive Anchor test suite (`tests/tab_escrow.ts`).
 3. **Phase 3 — CoinGecko & Jupiter Services**: Server API routes, Zod validators, TTL cache, liquidity assessment engine, and Jupiter V2 `/order` + `/execute` proxy.
 4. **Phase 4 — Wallet & End-to-End Application Screens**: Wallet Adapter provider, all 7 screens (`/`, `/dashboard`, `/my-tabs`, `/tabs/new`, `/tabs/[id]`, `/tabs/[id]/contribute`), real RPC state reading, QR sharing, and settlement/refund panels.
-5. **Phase 5 — Verification & Submission Polish**: Vitest suite (amounts, validation, PDA derivation, instruction encoding, CoinGecko normalizer, Jupiter error handling), ESLint, TypeScript `tsc --noEmit`, `next build`, and submission docs (`README.md`, `.env.example`, `docs/architecture.md`, `docs/security.md`, `docs/demo-script.md`).
+5. **Phase 5 — Verification & Submission Polish**: Vitest suite (amounts, validation, PDA derivation, instruction encoding, CoinGecko normalizer, Jupiter error handling), ESLint, TypeScript `tsc --noEmit`, `next build`, and submission docs (`README.md`, `.env.example`, `docs/architecture.md`, `docs/security.md`).

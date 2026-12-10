@@ -77,7 +77,7 @@ tab/
 │   │   ├── jupiter/       # Server-side Jupiter Swap API V2 client
 │   │   └── utils/         # Exact BigInt accounting & validation
 │   └── __tests__/         # Vitest unit test suite (22 tests)
-└── docs/                  # Implementation plan, architecture, security, handoff
+└── docs/                  # Implementation plan, architecture, and security model
 ```
 
 ---
